@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixIt Board — Student Issue Portal</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#board" class="brand" id="brandLogo">
+        <img src="assets/logo.svg" alt="FixIt Board Logo" class="brand-icon" />
+        <div class="brand-text">
+          <span class="brand-name">FixIt Board</span>
+          <span class="brand-tag">Student Portal · Scan · Report · Track</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Student navigation">
+        <button class="nav-tab active" data-tab="board">Public Board</button>
+        <button class="nav-tab" data-tab="report">Report Issue</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-primary btn-sm" id="quickScanBtn" title="Simulate scanning a hostel QR sticker">
+          ⊞ Scan QR
+        </button>
+
+        <button class="btn btn-secondary btn-sm" id="studentAuthBtn">
+          🔐 College Login
+        </button>
+
+        <button class="icon-btn" id="notifBtn" aria-label="Notifications" title="Notifications">
+          <span>🔔</span>
+          <span class="badge-dot zero" id="notifBadge">0</span>
+        </button>
+
+        <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Switch Light/Dark Theme">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="studentUserBar" class="user-strip hidden">
+    <div class="container user-strip-inner">
+      <div>
+        <span class="pill pill-accent">✓ Verified Student</span>
+        <strong id="loggedInName"></strong>
+        <span class="muted" id="loggedInEmail"></span>
+      </div>
+      <div class="header-actions">
+        <a href="admin.html" class="btn btn-ghost btn-sm" target="_blank">Admin Portal ↗</a>
+        <button class="btn btn-ghost btn-sm" id="logoutStudentBtn">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container main-content">
+    <section id="view-board" class="tab-view active">
+      <div class="hero-card">
+        <div class="hero-copy">
+          <span class="pill pill-accent">Hostel Maintenance Live Tracker</span>
+          <h1>“Someone else will report it” ends here.</h1>
+          <p>
+            Track active hostel repairs in real time. Sign in with your <strong>college email ID</strong> to report
+            issues or tap <strong>“I see this too”</strong> to boost priority—no anonymous spam.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary" data-jump-tab="report">+ Report an Issue</button>
+            <button class="btn btn-secondary" id="heroScanBtn">⊞ Simulate QR Scan</button>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-mini">
+            <span class="stat-label">Active Issues</span>
+            <strong class="stat-value" id="heroOpenCount">0</strong>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-label">Resolved</span>
+            <strong class="stat-value text-success" id="heroFixedCount">0</strong>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-label">Duplicates Saved</span>
+            <strong class="stat-value text-accent" id="heroDupSaved">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar card">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="searchInput"
+            class="input"
+            placeholder="Search issues by keyword, hostel, wing, or category..."
+          />
+        </div>
+        <div class="filter-group">
+          <select id="filterHostel" class="select" aria-label="Filter by hostel">
+            <option value="ALL">All Hostels</option>
+          </select>
+
+          <select id="filterStatus" class="select" aria-label="Filter by status">
+            <option value="ALL">All Statuses</option>
+            <option value="Logged">Logged</option>
+            <option value="Assigned">Assigned</option>
+            <option value="Fixed">Fixed</option>
+          </select>
+
+          <select id="filterCategory" class="select" aria-label="Filter by category">
+            <option value="ALL">All Categories</option>
+            <option value="Plumbing">Plumbing</option>
+            <option value="Electrical">Electrical</option>
+            <option value="Cleaning">Cleaning</option>
+            <option value="Wi-Fi & Network">Wi-Fi & Network</option>
+            <option value="Furniture">Furniture</option>
+          </select>
+
+          <select id="sortBy" class="select" aria-label="Sort tickets">
+            <option value="priority">Sort: Priority & Upvotes</option>
+            <option value="upvotes">Sort: Most Upvoted</option>
+            <option value="newest">Sort: Newest First</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="ticketFeed" class="ticket-grid"></div>
+      <div id="emptyFeedState" class="empty-state hidden">
+        <h3>No matching issues found</h3>
+        <p>Try clearing your filters or report a new hostel issue.</p>
+      </div>
+    </section>
+
+    <section id="view-report" class="tab-view">
+      <div class="section-header">
+        <div>
+          <h2>10-Second Verified Issue Report</h2>
+          <p class="muted">Select your hostel (and wing if applicable), upload a photo, and let AI route it.</p>
+        </div>
+        <button class="btn btn-secondary" id="reportScanBtn">⊞ Scan Hostel QR</button>
+      </div>
+
+      <div id="reportAuthGate" class="card auth-gate hidden">
+        <div class="auth-gate-icon">🎓</div>
+        <h3>College Email Login Required</h3>
+        <p class="muted">
+          To prevent fake complaints and anonymous spam, issues can only be reported once you are signed in with your
+          official college email ID. Your name is fetched directly from your email ID.
+        </p>
+        <button class="btn btn-primary" id="gateLoginBtn">Sign In with College Email</button>
+      </div>
+
+      <div id="reportWorkspace" class="hidden">
+        <div id="qrDetectedBanner" class="banner banner-success hidden">
+          <div>
+            <strong>QR Location Auto-Filled:</strong>
+            <span id="qrDetectedText"></span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="clearQrBtn">Change</button>
+        </div>
+
+        <div class="warning-sign" role="alert">
+          <div class="warning-icon">⚠️</div>
+          <div>
+            <strong>WARNING — STRICT DISCIPLINARY POLICY</strong>
+            <p>
+              Submitting false, prank, or misleading issue reports will result in <strong>heavy fines</strong> or strict
+              referral to the <strong>Disciplinary Action Committee (DAC)</strong>. Your verified college email ID is
+              permanently logged with every report.
+            </p>
+          </div>
+        </div>
+
+        <div class="report-layout">
+          <form id="reportForm" class="card form-card" novalidate>
+            <div class="form-group">
+              <label>Reporting As (Locked to College Mail ID)</label>
+              <div class="locked-identity" id="lockedReporterDisplay">—</div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="reportHostel">Hostel <span class="required">*</span></label>
+                <select id="reportHostel" class="select" required>
+                  <option value="">-- Select Hostel --</option>
+                </select>
+              </div>
+
+              <div class="form-group hidden" id="wingSelectWrap">
+                <label for="reportWing">Wing <span class="required">*</span></label>
+                <select id="reportWing" class="select">
+                  <option value="">-- Select Wing --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="reportSpot">Floor / Specific Area <span class="required">*</span></label>
+              <input
+                type="text"
+                id="reportSpot"
+                class="input"
+                placeholder="e.g., 2nd Floor Washroom, Corridor near Room 204, Water Cooler"
+                maxlength="70"
+                required
+              />
+            </div>
+
+            <div id="duplicateAlertBox" class="duplicate-box hidden">
+              <div class="duplicate-header">
+                <strong>⚠️ Open issues already reported in this hostel/wing!</strong>
+                <p>If it’s the same problem, tap <em>“I see this too”</em> instead of submitting a duplicate.</p>
+              </div>
+              <div id="duplicateList" class="duplicate-list"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="reportTitle">Issue Title <span class="required">*</span></label>
+              <input
+                type="text"
+                id="reportTitle"
+                class="input"
+                placeholder="e.g., Leaking washbasin tap, Exposed wire near switchboard"
+                maxlength="80"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="reportDescription">Description <span class="required">*</span></label>
+              <textarea
+                id="reportDescription"
+                class="textarea"
+                rows="3"
+                placeholder="Describe what is broken so AI can score urgency and route it to the right team..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="reportPhoto">Photo Evidence (Optional)</label>
+              <label class="file-dropzone" for="reportPhoto">
+                <input type="file" id="reportPhoto" accept="image/*" hidden />
+                <span>📷 Tap to upload or take a photo</span>
+                <small class="muted">PNG, JPG, or SVG</small>
+              </label>
+              <div id="photoPreviewWrap" class="photo-preview hidden">
+                <img id="photoPreviewImg" src="" alt="Uploaded preview" />
+                <button type="button" class="btn btn-danger btn-sm" id="removePhotoBtn">Remove</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="reportCategory">Category (AI Auto-Detected)</label>
+                <select id="reportCategory" class="select">
+                  <option value="AUTO">✨ Auto-detect with AI</option>
+                  <option value="Plumbing">Plumbing</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Cleaning">Cleaning</option>
+                  <option value="Wi-Fi & Network">Wi-Fi & Network</option>
+                  <option value="Furniture">Furniture</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="reportUrgency">Urgency (AI Auto-Scored)</label>
+                <select id="reportUrgency" class="select">
+                  <option value="AUTO">✨ Auto-score with AI</option>
+                  <option value="High">High (Safety Risk)</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group dac-confirm-box">
+              <label class="switch-label">
+                <input type="checkbox" id="dacConfirmCheck" required />
+                <span>
+                  I confirm this issue is genuine and understand that false reports may lead to
+                  <strong>fines or Disciplinary Action Committee (DAC)</strong> action.
+                </span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Submit Verified Ticket</button>
+          </form>
+
+          <aside class="card ai-panel">
+            <div class="ai-panel-header">
+              <span class="pill pill-accent">✦ AI Triage Engine</span>
+              <h3>Live Auto-Tagging</h3>
+              <p class="muted">AI reads your description & photo filename to pick category, urgency, and staff.</p>
+            </div>
+
+            <div class="ai-metric">
+              <span class="muted">Detected Category</span>
+              <strong id="aiCategoryBadge" class="badge badge-neutral">Waiting for input...</strong>
+            </div>
+
+            <div class="ai-metric">
+              <span class="muted">Safety & Urgency</span>
+              <strong id="aiUrgencyBadge" class="badge badge-neutral">Waiting for input...</strong>
+            </div>
+
+            <div class="ai-metric">
+              <span class="muted">Auto-Assigned To</span>
+              <strong id="aiStaffBadge" class="badge badge-neutral">Auto-routing ready</strong>
+            </div>
+
+            <div class="ai-note">
+              <small id="aiReasonText">
+                Tip: Try typing <strong>“exposed wire”</strong>, <strong>“flooding”</strong>,
+                <strong>“leaking tap”</strong>, or <strong>“wifi down”</strong> to test live triage.
+              </small>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="loginModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="loginModalTitle">🎓 Student College Email Login</h3>
+        <button class="icon-btn" id="closeLoginModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="studentLoginForm" class="modal-body" novalidate>
+        <p class="muted" style="margin-bottom: 1rem;">
+          Sign in with your official college email ID (ending in <code>.ac.in</code>, <code>.edu</code>, or
+          <code>.edu.in</code>). Your public reporter name is generated automatically from your college email.
+        </p>
+
+        <div class="form-group">
+          <label for="collegeEmailInput">College Email ID <span class="required">*</span></label>
+          <input
+            type="email"
+            id="collegeEmailInput"
+            class="input"
+            placeholder="e.g., riya.sharma@college.ac.in"
+            required
+          />
+          <small id="loginErrorMsg" class="text-danger hidden"></small>
+        </div>
+
+        <div id="emailNamePreview" class="ai-note hidden" style="margin-bottom: 1rem;"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">Continue with College Mail</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="ticketModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="ticketModalTitle">Ticket Details</h3>
+        <button class="icon-btn" id="closeTicketModal" aria-label="Close modal">✕</button>
+      </div>
+      <div id="ticketModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="scanModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scanModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="scanModalTitle">⊞ Simulate Hostel QR Scan</h3>
+        <button class="icon-btn" id="closeScanModal" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Choose a hostel/wing QR sticker below to auto-fill the issue report form.</p>
+        <div id="scanLocationList" class="scan-list" style="margin-top: 0.9rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="notifModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="notifModalTitle">🔔 Student Notifications</h3>
+        <div class="header-actions">
+          <button class="btn btn-ghost btn-sm" id="markAllReadBtn">Mark all read</button>
+          <button class="icon-btn" id="closeNotifModal" aria-label="Close modal">✕</button>
+        </div>
+      </div>
+      <div id="notifList" class="modal-body notif-list"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Firebase SDK (Cloud Sync) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <script src="js/data.js"></script>
+  <script src="js/ai-helper.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

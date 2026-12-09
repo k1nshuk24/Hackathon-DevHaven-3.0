@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixIt Board — Admin & Warden Control Panel</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#dashboard" class="brand" id="adminBrandLogo">
+        <img src="assets/logo.svg" alt="FixIt Board Logo" class="brand-icon" />
+        <div class="brand-text">
+          <span class="brand-name">FixIt Admin</span>
+          <span class="brand-tag">Warden & Facilities Control Center</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Admin navigation">
+        <button class="nav-tab active" data-tab="dashboard">Admin Dashboard</button>
+        <button class="nav-tab" data-tab="qr">QR Stickers</button>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm" target="_blank">Student App ↗</a>
+        <button class="btn btn-ghost btn-sm hidden" id="adminLogoutBtn">Sign Out</button>
+        <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Switch Light/Dark Theme">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="adminLoginView" class="admin-login-wrap">
+      <form id="adminLoginForm" class="card form-card admin-login-card" novalidate>
+        <span class="pill pill-accent">⛨ Restricted Access</span>
+        <h2 style="margin: 0.65rem 0 0.35rem;">Admin & Warden Sign In</h2>
+        <p class="muted" style="margin-bottom: 1.1rem;">
+          Sign in to control hostel tickets, assign staff, flag false reports for DAC, and manage QR stickers.
+        </p>
+
+        <div class="form-group">
+          <label for="adminEmail">Admin Email</label>
+          <input type="email" id="adminEmail" class="input" value="warden.admin@college.ac.in" required />
+        </div>
+
+        <div class="form-group">
+          <label for="adminPassword">Password</label>
+          <input type="password" id="adminPassword" class="input" value="admin123" required />
+        </div>
+
+        <small id="adminLoginError" class="text-danger hidden" style="display:block; margin-bottom:0.75rem;"></small>
+        <button type="submit" class="btn btn-primary btn-block">Enter Admin Control Panel</button>
+        <small class="muted" style="display:block; text-align:center; margin-top:0.8rem;">
+          Demo credentials pre-filled: <code>warden.admin@college.ac.in</code> / <code>admin123</code>
+        </small>
+      </form>
+    </section>
+
+    <div id="adminWorkspace" class="hidden">
+      <section id="view-dashboard" class="tab-view active">
+        <div class="section-header">
+          <div>
+            <h2>Hostel Maintenance Command Center</h2>
+            <p class="muted">
+              Full control over every student-reported ticket across H1, H2, Old Boys Hostel, and Girls Hostel.
+            </p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary btn-sm" id="refreshAdminBtn">↻ Sync Now</button>
+            <button class="btn btn-secondary btn-sm" id="resetDemoBtn">↺ Reset Demo Data</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="muted">Total Tickets</span>
+            <strong id="adminTotalTickets">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span class="muted">Open / Assigned</span>
+            <strong id="adminOpenTickets" class="text-warning">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span class="muted">High Priority</span>
+            <strong id="adminHighPriority" class="text-danger">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span class="muted">Fixed Issues</span>
+            <strong id="adminFixedTickets" class="text-success">0</strong>
+          </div>
+          <div class="card kpi-card">
+            <span class="muted">Flagged for DAC</span>
+            <strong id="adminDacCount" class="text-danger">0</strong>
+          </div>
+        </div>
+
+        <div class="card insights-card">
+          <div class="insights-header">
+            <span class="pill pill-accent">◆ AI Hotspot Insights</span>
+            <h3>Hostel & Wing Trends</h3>
+          </div>
+          <ul id="aiInsightsList" class="insights-list"></ul>
+        </div>
+
+        <div class="toolbar card">
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="adminSearchInput"
+              class="input"
+              placeholder="Search by ticket ID, title, reporter college email, or hostel..."
+            />
+          </div>
+          <div class="filter-group">
+            <select id="adminHostelFilter" class="select" aria-label="Filter by hostel">
+              <option value="ALL">All Hostels</option>
+            </select>
+
+            <select id="adminWingFilter" class="select hidden" aria-label="Filter by wing">
+              <option value="ALL">All Wings</option>
+            </select>
+
+            <select id="adminStatusFilter" class="select" aria-label="Filter by status">
+              <option value="ALL">All Statuses</option>
+              <option value="Logged">Logged</option>
+              <option value="Assigned">Assigned</option>
+              <option value="Fixed">Fixed</option>
+              <option value="Flagged (DAC)">Flagged (DAC)</option>
+            </select>
+
+            <select id="adminUrgencyFilter" class="select" aria-label="Filter by urgency">
+              <option value="ALL">All Urgencies</option>
+              <option value="High">High Priority</option>
+              <option value="Medium">Medium Priority</option>
+              <option value="Low">Low Priority</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card admin-table-card">
+          <div class="admin-list-header">
+            <h3>Master Ticket Queue</h3>
+            <small class="muted">
+              Marking a ticket <strong>Fixed</strong> notifies the student to verify. Flagging a prank report marks it for
+              <strong>Disciplinary Action Committee (DAC)</strong> review with the student’s college email attached.
+            </small>
+          </div>
+          <div id="adminTicketList" class="admin-ticket-list"></div>
+        </div>
+      </section>
+
+      <section id="view-qr" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h2>Hostel & Wing QR Sticker Studio</h2>
+            <p class="muted">
+              Scan any QR code below with your phone camera to open the Student App with the exact Hostel & Wing
+              pre-selected.
+            </p>
+          </div>
+          <div class="header-actions">
+            <select id="qrHostelFilter" class="select" aria-label="Filter QR stickers by hostel">
+              <option value="ALL">All Hostels & Wings</option>
+            </select>
+            <button class="btn btn-primary" id="printQrBtn">🖨️ Print Stickers</button>
+          </div>
+        </div>
+
+        <div id="qrGrid" class="qr-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Firebase SDK (Cloud Sync) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <script src="js/data.js"></script>
+  <script src="js/ai-helper.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
