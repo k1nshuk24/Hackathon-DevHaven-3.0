@@ -343,7 +343,7 @@ function renderAdminDashboard() {
           <div class="admin-row-actions">
             ${
               !isDac
-                ? `<button class="btn btn-warning btn-sm" onclick="adminFlagForDac('${t.id}')" title="Report false complaint to DAC">⚠️ Flag DAC</button>`
+                ? `<button class="btn btn-warning btn-sm" onclick="adminFlagForDac('${t.id}')" title="Report false complaint to DAC">⚠️ Flag </button>`
                 : ""
             }
             <button class="btn btn-danger btn-sm" onclick="adminDeleteTicket('${t.id}')">Delete</button>

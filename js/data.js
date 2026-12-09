@@ -1,13 +1,12 @@
-// PASTE YOUR FIREBASE SNIPPET BELOW (replace the lines between START and END)
 // --- FIREBASE CONFIG START ---
 const firebaseConfig = {
-  apiKey: "AIzaSyCRsIohIAbGk7lGRRnUy6xKV7KcI6_n3tk",
-  authDomain: "fixit-board.firebaseapp.com",
-  projectId: "fixit-board",
-  storageBucket: "fixit-board.firebasestorage.app",
-  messagingSenderId: "642754271589",
-  appId: "1:642754271589:web:1c076bba399afb4c88298c",
-  measurementId: "G-QH83H0NGK3"
+  apiKey: "AIzaSyCdQJYsq4K8aqqqn4ESp9lOMgr5xMG0qOE",
+  authDomain: "fixit-board-live.firebaseapp.com",
+  projectId: "fixit-board-live",
+  storageBucket: "fixit-board-live.firebasestorage.app",
+  messagingSenderId: "240419960214",
+  appId: "1:240419960214:web:6be42d564fcfe9443399b7",
+  measurementId: "G-QL7PSP03NT"
 };
 // --- FIREBASE CONFIG END ---
 
@@ -18,7 +17,7 @@ const STORAGE_KEYS = {
   STUDENT_USER: "fixit_student_user_v2",
   ADMIN_AUTH: "fixit_admin_auth_v2",
   THEME: "fixit_theme_v2",
-  SEEDED: "fixit_cloud_seeded_v2"
+  SEEDED: "fixit_rtdb_seeded_v2"
 };
 
 const ALLOWED_COLLEGE_DOMAINS = [".ac.in", ".edu", ".edu.in"];
@@ -40,98 +39,11 @@ const STAFF_DIRECTORY = {
 
 const URGENCY_WEIGHT = { High: 3, Medium: 2, Low: 1 };
 
-const INITIAL_TICKETS = [
-  {
-    id: "FX-1001",
-    hostelId: "GH",
-    wing: "Wing B",
-    spot: "2nd Floor Washroom",
-    title: "Leaking washbasin tap in washroom",
-    description: "Water has been dripping continuously from the left sink tap since morning, wasting water.",
-    category: "Plumbing",
-    urgency: "Medium",
-    status: "Assigned",
-    upvotedBy: ["riya.sharma@college.ac.in", "ananya.verma@college.ac.in", "meera.nair@college.ac.in"],
-    assignedTo: STAFF_DIRECTORY.Plumbing,
-    reporterName: "Riya Sharma",
-    reporterEmail: "riya.sharma@college.ac.in",
-    photo: "assets/tap-leak.svg",
-    createdAt: "2026-12-08T09:15:00",
-    verifiedFixed: false,
-    reopenedCount: 0
-  },
-  {
-    id: "FX-1002",
-    hostelId: "OBH",
-    wing: "Wing A",
-    spot: "1st Floor Corridor near Room 114",
-    title: "Flickering tube light & exposed switch wire",
-    description: "Corridor light flickers constantly and an exposed wire is hanging near the switchboard.",
-    category: "Electrical",
-    urgency: "High",
-    status: "Logged",
-    upvotedBy: ["rohan.gupta@college.ac.in", "kabir.singh@college.ac.in", "dev.patel@college.ac.in", "arjun.rao@college.ac.in"],
-    assignedTo: STAFF_DIRECTORY.Electrical,
-    reporterName: "Rohan Gupta",
-    reporterEmail: "rohan.gupta@college.ac.in",
-    photo: "assets/flickering-light.svg",
-    createdAt: "2026-12-09T07:40:00",
-    verifiedFixed: false,
-    reopenedCount: 0
-  },
-  {
-    id: "FX-1003",
-    hostelId: "H1",
-    wing: "",
-    spot: "Ground Floor Water Cooler Area",
-    title: "Overflowing garbage bin near entrance",
-    description: "The dustbin near the ground floor lobby has been overflowing since last night.",
-    category: "Cleaning",
-    urgency: "Medium",
-    status: "Logged",
-    upvotedBy: ["aarav.mehta@college.ac.in", "vihaan.joshi@college.ac.in"],
-    assignedTo: STAFF_DIRECTORY.Cleaning,
-    reporterName: "Aarav Mehta",
-    reporterEmail: "aarav.mehta@college.ac.in",
-    photo: "assets/overflowing-bin.svg",
-    createdAt: "2026-12-09T08:20:00",
-    verifiedFixed: false,
-    reopenedCount: 0
-  },
-  {
-    id: "FX-1004",
-    hostelId: "H2",
-    wing: "",
-    spot: "3rd Floor Common Room",
-    title: "Wi-Fi router & power socket not working",
-    description: "Router power socket in the 3rd floor common room sparks slightly and cuts out Wi-Fi.",
-    category: "Wi-Fi & Network",
-    urgency: "High",
-    status: "Fixed",
-    upvotedBy: ["kabir.verma@college.ac.in", "neha.kapoor@college.ac.in"],
-    assignedTo: STAFF_DIRECTORY["Wi-Fi & Network"],
-    reporterName: "Kabir Verma",
-    reporterEmail: "kabir.verma@college.ac.in",
-    photo: "assets/lab-equipment.svg",
-    createdAt: "2026-12-07T14:10:00",
-    verifiedFixed: false,
-    reopenedCount: 0
-  }
-];
+const INITIAL_TICKETS = [];
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: "NT-1",
-    ticketId: "FX-1004",
-    targetEmail: "kabir.verma@college.ac.in",
-    message: "Admin marked 'Wi-Fi router & power socket not working' at H2 Hostel as Fixed. Confirm or reopen!",
-    createdAt: "2026-12-09T09:05:00",
-    read: false,
-    actionable: true
-  }
-];
+const INITIAL_NOTIFICATIONS = [];
 
-let firestoreDb = null;
+let realtimeDb = null;
 
 (function initFirebase() {
   const configured =
@@ -143,19 +55,39 @@ let firestoreDb = null;
   if (configured) {
     try {
       if (!firebase.apps.length) {
+        if (!firebaseConfig.databaseURL && firebaseConfig.projectId) {
+          firebaseConfig.databaseURL = `https://${firebaseConfig.projectId}-default-rtdb.firebaseio.com`;
+        }
         firebase.initializeApp(firebaseConfig);
       }
-      firestoreDb = firebase.firestore();
+      realtimeDb = firebase.database();
     } catch (err) {
-      console.error("Firebase init failed, using localStorage:", err);
-      firestoreDb = null;
+      console.error("Firebase Realtime DB init failed:", err);
+      realtimeDb = null;
     }
   }
 })();
 
+function normalizeTicket(t) {
+  if (!t || !t.id) return null;
+  let votes = [];
+  if (Array.isArray(t.upvotedBy)) {
+    votes = t.upvotedBy.filter(Boolean);
+  } else if (t.upvotedBy && typeof t.upvotedBy === "object") {
+    votes = Object.values(t.upvotedBy).filter(Boolean);
+  }
+  return {
+    ...t,
+    wing: t.wing || "",
+    upvotedBy: votes,
+    verifiedFixed: Boolean(t.verifiedFixed),
+    reopenedCount: Number(t.reopenedCount) || 0
+  };
+}
+
 const CloudDB = {
   isLive() {
-    return Boolean(firestoreDb);
+    return Boolean(realtimeDb);
   },
 
   getLocalTickets() {
@@ -185,58 +117,64 @@ const CloudDB = {
   },
 
   subscribeTickets(onChange) {
-    if (!firestoreDb) {
+    if (!realtimeDb) {
       onChange(this.getLocalTickets());
       window.addEventListener("storage", () => onChange(this.getLocalTickets()));
       return;
     }
 
-    firestoreDb.collection("fixit_tickets").onSnapshot(
+    realtimeDb.ref("fixit_tickets").on(
+      "value",
       async (snapshot) => {
-        if (snapshot.empty && !localStorage.getItem(STORAGE_KEYS.SEEDED)) {
+        const val = snapshot.val();
+        if (!val && !localStorage.getItem(STORAGE_KEYS.SEEDED)) {
           localStorage.setItem(STORAGE_KEYS.SEEDED, "true");
           try {
-            const batch = firestoreDb.batch();
+            const seedMap = {};
             INITIAL_TICKETS.forEach((t) => {
-              batch.set(firestoreDb.collection("fixit_tickets").doc(t.id), t);
+              seedMap[t.id] = t;
             });
-            await batch.commit();
+            await realtimeDb.ref("fixit_tickets").set(seedMap);
             return;
           } catch (seedErr) {
-            console.error("Firestore seed error:", seedErr);
+            console.error("Realtime DB seed error:", seedErr);
             onChange(this.getLocalTickets());
             return;
           }
         }
 
-        const tickets = snapshot.docs
-          .map((doc) => doc.data())
-          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        const tickets = val
+          ? Object.values(val)
+              .map(normalizeTicket)
+              .filter(Boolean)
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          : [];
 
         this.setLocalTickets(tickets);
         onChange(tickets);
       },
       (err) => {
-        console.error("Firestore tickets read error:", err);
-        showToast(`Firebase error (${err.code}): Publish Test Mode rules in Firebase Console.`);
+        console.error("Realtime DB tickets read error:", err);
+        showToast(`Firebase sync error (${err.code}): Enable Test Mode in Realtime Database.`);
         onChange(this.getLocalTickets());
       }
     );
   },
 
   async saveTicket(ticket) {
+    const clean = normalizeTicket(ticket);
     const local = this.getLocalTickets();
-    const idx = local.findIndex((t) => t.id === ticket.id);
-    if (idx >= 0) local[idx] = ticket;
-    else local.unshift(ticket);
+    const idx = local.findIndex((t) => t.id === clean.id);
+    if (idx >= 0) local[idx] = clean;
+    else local.unshift(clean);
     this.setLocalTickets(local);
 
-    if (firestoreDb) {
+    if (realtimeDb) {
       try {
-        await firestoreDb.collection("fixit_tickets").doc(ticket.id).set(ticket);
+        await realtimeDb.ref(`fixit_tickets/${clean.id}`).set(clean);
       } catch (err) {
-        console.error("Firestore ticket write error:", err);
-        showToast(`Firebase sync failed (${err.code}): Publish Test Mode rules in Firestore.`);
+        console.error("Realtime DB ticket write error:", err);
+        showToast(`Firebase sync failed (${err.code}): Enable Test Mode in Realtime Database.`);
       }
     }
   },
@@ -245,32 +183,34 @@ const CloudDB = {
     const filtered = this.getLocalTickets().filter((t) => t.id !== ticketId);
     this.setLocalTickets(filtered);
 
-    if (firestoreDb) {
+    if (realtimeDb) {
       try {
-        await firestoreDb.collection("fixit_tickets").doc(ticketId).delete();
+        await realtimeDb.ref(`fixit_tickets/${ticketId}`).remove();
       } catch (err) {
-        console.error("Firestore delete error:", err);
+        console.error("Realtime DB delete error:", err);
       }
     }
   },
 
   subscribeNotifications(onChange) {
-    if (!firestoreDb) {
+    if (!realtimeDb) {
       onChange(this.getLocalNotifs());
       window.addEventListener("storage", () => onChange(this.getLocalNotifs()));
       return;
     }
 
-    firestoreDb.collection("fixit_notifications").onSnapshot(
+    realtimeDb.ref("fixit_notifications").on(
+      "value",
       async (snapshot) => {
-        if (snapshot.empty && !localStorage.getItem("fixit_notifs_seeded_v2")) {
-          localStorage.setItem("fixit_notifs_seeded_v2", "true");
+        const val = snapshot.val();
+        if (!val && !localStorage.getItem("fixit_rtdb_notifs_seeded_v2")) {
+          localStorage.setItem("fixit_rtdb_notifs_seeded_v2", "true");
           try {
-            const batch = firestoreDb.batch();
+            const seedMap = {};
             INITIAL_NOTIFICATIONS.forEach((n) => {
-              batch.set(firestoreDb.collection("fixit_notifications").doc(n.id), n);
+              seedMap[n.id] = n;
             });
-            await batch.commit();
+            await realtimeDb.ref("fixit_notifications").set(seedMap);
             return;
           } catch (e) {
             onChange(this.getLocalNotifs());
@@ -278,9 +218,11 @@ const CloudDB = {
           }
         }
 
-        const notifs = snapshot.docs
-          .map((doc) => doc.data())
-          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        const notifs = val
+          ? Object.values(val)
+              .filter(Boolean)
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          : [];
 
         this.setLocalNotifs(notifs);
         onChange(notifs);
@@ -296,50 +238,48 @@ const CloudDB = {
     else local.unshift(notif);
     this.setLocalNotifs(local);
 
-    if (firestoreDb) {
+    if (realtimeDb) {
       try {
-        await firestoreDb.collection("fixit_notifications").doc(notif.id).set(notif);
+        await realtimeDb.ref(`fixit_notifications/${notif.id}`).set(notif);
       } catch (err) {
-        console.error("Firestore notif write error:", err);
+        console.error("Realtime DB notif write error:", err);
       }
     }
   },
 
   subscribeDuplicatesSaved(onChange) {
     const fallback = Number(localStorage.getItem(STORAGE_KEYS.DUP_SAVED) || 4);
-    if (!firestoreDb) {
+    if (!realtimeDb) {
       onChange(fallback);
       return;
     }
 
-    firestoreDb
-      .collection("fixit_meta")
-      .doc("stats")
-      .onSnapshot(
-        (doc) => {
-          if (doc.exists && typeof doc.data().duplicatesPrevented === "number") {
-            onChange(doc.data().duplicatesPrevented);
-          } else {
-            firestoreDb.collection("fixit_meta").doc("stats").set({ duplicatesPrevented: 4 }).catch(() => {});
-            onChange(4);
-          }
-        },
-        () => onChange(fallback)
-      );
+    realtimeDb.ref("fixit_meta/duplicatesPrevented").on(
+      "value",
+      (snapshot) => {
+        const val = snapshot.val();
+        if (typeof val === "number") {
+          onChange(val);
+        } else {
+          realtimeDb.ref("fixit_meta/duplicatesPrevented").set(4).catch(() => {});
+          onChange(4);
+        }
+      },
+      () => onChange(fallback)
+    );
   },
 
   async incrementDuplicatesSaved() {
     const next = Number(localStorage.getItem(STORAGE_KEYS.DUP_SAVED) || 4) + 1;
     localStorage.setItem(STORAGE_KEYS.DUP_SAVED, String(next));
 
-    if (firestoreDb) {
+    if (realtimeDb) {
       try {
-        await firestoreDb
-          .collection("fixit_meta")
-          .doc("stats")
-          .set({ duplicatesPrevented: firebase.firestore.FieldValue.increment(1) }, { merge: true });
+        await realtimeDb
+          .ref("fixit_meta/duplicatesPrevented")
+          .transaction((current) => (Number(current) || 4) + 1);
       } catch (err) {
-        console.error("Firestore stats update error:", err);
+        console.error("Realtime DB stats update error:", err);
       }
     }
   },
@@ -349,26 +289,24 @@ const CloudDB = {
     this.setLocalNotifs(structuredClone(INITIAL_NOTIFICATIONS));
     localStorage.setItem(STORAGE_KEYS.DUP_SAVED, "4");
 
-    if (firestoreDb) {
+    if (realtimeDb) {
       try {
-        const ticketSnap = await firestoreDb.collection("fixit_tickets").get();
-        const notifSnap = await firestoreDb.collection("fixit_notifications").get();
-        const batch = firestoreDb.batch();
-
-        ticketSnap.forEach((doc) => batch.delete(doc.ref));
-        notifSnap.forEach((doc) => batch.delete(doc.ref));
-
+        const ticketMap = {};
         INITIAL_TICKETS.forEach((t) => {
-          batch.set(firestoreDb.collection("fixit_tickets").doc(t.id), t);
+          ticketMap[t.id] = t;
         });
+        const notifMap = {};
         INITIAL_NOTIFICATIONS.forEach((n) => {
-          batch.set(firestoreDb.collection("fixit_notifications").doc(n.id), n);
+          notifMap[n.id] = n;
         });
-        batch.set(firestoreDb.collection("fixit_meta").doc("stats"), { duplicatesPrevented: 4 });
 
-        await batch.commit();
+        await realtimeDb.ref().update({
+          fixit_tickets: ticketMap,
+          fixit_notifications: notifMap,
+          "fixit_meta/duplicatesPrevented": 4
+        });
       } catch (err) {
-        console.error("Firestore reset error:", err);
+        console.error("Realtime DB reset error:", err);
       }
     }
   }
